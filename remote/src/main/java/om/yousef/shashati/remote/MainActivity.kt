@@ -38,11 +38,14 @@ class MainActivity : ComponentActivity() {
 
     private var screen by mutableStateOf<Screen>(Screen.Loading)
     private var started = false
+    private var crash by mutableStateOf<String?>(null)
     /** The TV that was open before «تغيير», so the list page can go back to it. */
     private var previousTv: om.yousef.shashati.remote.data.SavedTv? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        om.yousef.shashati.remote.ui.CrashReport.install(this)
+        crash = om.yousef.shashati.remote.ui.CrashReport.pending(this)
         TvStore.init(this)
         lifecycleScope.launch {
             // Creating the phone's identity the first time takes a moment.
@@ -53,6 +56,8 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             RemoteTheme {
+                val c = crash
+                if (c != null) om.yousef.shashati.remote.ui.CrashScreen(c) { crash = null } else
                 when (val s = screen) {
                     Screen.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Background(); CircularProgressIndicator(color = C.gold)

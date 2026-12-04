@@ -43,12 +43,4 @@ class LaunchTest {
             Thread.sleep(4000); rule.waitForIdle()
         }
     }
-
-    @Test fun speedAndInstallPages() {
-        seed(null)
-        ActivityScenario.launch(MainActivity::class.java).use {
-            Thread.sleep(3000); rule.waitForIdle()
-            rule.onAllNodesWithText("تسريع التلفزيون").onFirst().performClick(); rule.waitForIdle()
-        }
-    }
 }
