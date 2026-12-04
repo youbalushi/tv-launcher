@@ -178,15 +178,15 @@ fun HomeScreen(
     }
     val (next, prev, today) = prayer
 
-    // Friday 7:00–18:00: Surah Al-Kahf. Saturday–Thursday: morning adhkar 6–10, evening adhkar 18–20.
+    // Friday: a separate «سورة الكهف» button stays all day, even after it was opened.
+    // Every day: morning adhkar 6–10, evening adhkar 18–20 in the dhikr pill, gone once played that day.
     val hour = now.hour
     val friday = now.dayOfWeek == java.time.DayOfWeek.FRIDAY
     val hasMorning = remember(version) { om.yousef.shashati.data.AdhkarAudio.file(context, true) != null }
     val hasEvening = remember(version) { om.yousef.shashati.data.AdhkarAudio.file(context, false) != null }
     val special: String? = when {
-        friday && hour in 7..17 -> "kahf"
-        !friday && hour in 6..9 && hasMorning -> "morning"
-        !friday && hour in 18..19 && hasEvening -> "evening"
+        hour in 6..9 && hasMorning -> "morning"
+        hour in 18..19 && hasEvening -> "evening"
         else -> null
     }?.takeIf { !Prefs.playedToday(it, now.toLocalDate()) } // once played today, the button goes away
 
@@ -207,11 +207,11 @@ fun HomeScreen(
                         background = Brush.horizontalGradient(listOf(Color(0x40FFC46B), Color(0x26FFC46B))),
                         onClick = {
                             Prefs.markPlayed(special, now.toLocalDate())
-                            when (special) { "kahf" -> onOpenKahf(); "morning" -> onOpenAdhkar(true); else -> onOpenAdhkar(false) }
+                            onOpenAdhkar(special == "morning")
                         }
                     ) {
                         Text(
-                            when (special) { "kahf" -> "▶  تشغيل سورة الكهف"; "morning" -> "▶  تشغيل أذكار الصباح"; else -> "▶  تشغيل أذكار المساء" },
+                            if (special == "morning") "▶  تشغيل أذكار الصباح" else "▶  تشغيل أذكار المساء",
                             fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFFFE2A8),
                             modifier = Modifier.padding(horizontal = 18.dp)
                         )
@@ -225,6 +225,19 @@ fun HomeScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(Dates.dhikr(now), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color(0xFFFFE2A8), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 420.dp))
+                    }
+                }
+                if (friday) {
+                    Spacer(Modifier.width(14.dp))
+                    GlowTile(
+                        Modifier.height(36.dp), shape = RoundedCornerShape(50),
+                        background = Brush.horizontalGradient(listOf(Color(0x40FFC46B), Color(0x26FFC46B))),
+                        onClick = onOpenKahf
+                    ) {
+                        Text(
+                            "▶  سورة الكهف", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFFFE2A8),
+                            modifier = Modifier.padding(horizontal = 18.dp)
+                        )
                     }
                 }
                 Spacer(Modifier.width(14.dp))
