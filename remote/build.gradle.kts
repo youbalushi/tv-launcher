@@ -38,6 +38,7 @@ android {
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
     packaging { resources.excludes += setOf("META-INF/*.kotlin_module", "META-INF/versions/**", "META-INF/INDEX.LIST") }
+    testOptions { unitTests.isIncludeAndroidResources = true }
     lint {
         checkReleaseBuilds = false
         abortOnError = false
@@ -56,4 +57,10 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     // ADB client: installs and sets up شاشتي on a TV over Wi-Fi (replaces the laptop).
     implementation("dev.mobile:dadb:1.2.10")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.13")
+    testImplementation("org.hamcrest:hamcrest:2.2")
+    testImplementation(composeBom)
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
