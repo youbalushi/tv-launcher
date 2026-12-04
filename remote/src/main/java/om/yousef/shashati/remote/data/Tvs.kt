@@ -36,6 +36,10 @@ object TvStore {
         write(list)
     }
 
+    fun rename(host: String, name: String) {
+        write(all().map { if (it.host == host) it.copy(name = name) else it })
+    }
+
     fun remove(host: String) = write(all().filter { it.host != host })
 
     fun get(host: String) = all().firstOrNull { it.host == host }

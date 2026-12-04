@@ -122,6 +122,8 @@ fun TvListScreen(onOpen: (SavedTv) -> Unit, onPair: (FoundTv) -> Unit, onInstall
     var saved by remember { mutableStateOf(TvStore.all()) }
     val found = remember { mutableStateListOf<FoundTv>() }
     var manual by remember { mutableStateOf("") }
+    var renaming by remember { mutableStateOf<String?>(null) }
+    var newName by remember { mutableStateOf("") }
 
     DisposableEffect(Unit) {
         val d = Discovery(context) { list -> found.clear(); found.addAll(list) }
@@ -144,7 +146,22 @@ fun TvListScreen(onOpen: (SavedTv) -> Unit, onPair: (FoundTv) -> Unit, onInstall
                 item { Text("تلفزيوناتي", color = C.gold, fontWeight = FontWeight.Medium) }
                 items(saved, key = { "s" + it.host }) { tv ->
                     val online = found.any { it.host == tv.host }
-                    GlassButton(Modifier.fillMaxWidth(), onPress = { onOpen(tv) }) {
+                    if (renaming == tv.host) {
+                        Card {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("اسم التلفزيون · " + tv.host, color = C.gold, fontSize = 13.sp)
+                                Field(newName, { newName = it.take(30) }, "مثال: تلفزيون الصالة", Modifier.fillMaxWidth())
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    GoldButton("حفظ", enabled = newName.isNotBlank()) {
+                                        TvStore.rename(tv.host, newName.trim())
+                                        saved = TvStore.all()
+                                        renaming = null
+                                    }
+                                    TextButtonGlass("إلغاء") { renaming = null }
+                                }
+                            }
+                        }
+                    } else GlassButton(Modifier.fillMaxWidth(), onPress = { onOpen(tv) }) {
                         Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(10.dp).background(if (online) C.green else C.faint, CircleShape))
                             Spacer(Modifier.width(12.dp))
@@ -155,6 +172,11 @@ fun TvListScreen(onOpen: (SavedTv) -> Unit, onPair: (FoundTv) -> Unit, onInstall
                                     fontSize = 12.sp, color = C.faint
                                 )
                             }
+                            TextButtonGlass("تسمية") {
+                                newName = if (tv.name == "TV") "" else tv.name
+                                renaming = tv.host
+                            }
+                            Spacer(Modifier.width(8.dp))
                             TextButtonGlass("حذف") {
                                 TvStore.remove(tv.host)
                                 saved = TvStore.all()
@@ -249,7 +271,8 @@ fun PairScreen(tv: FoundTv, onDone: (SavedTv) -> Unit, onCancel: () -> Unit) {
 
     fun finishAll() {
         val old = TvStore.get(tv.host)
-        val t = SavedTv(tv.host, tvName, token ?: old?.token, keysOk || old?.keysPaired == true)
+        // A name the owner gave this TV is kept when it is paired again.
+        val t = SavedTv(tv.host, old?.name ?: tvName, token ?: old?.token, keysOk || old?.keysPaired == true)
         TvStore.save(t)
         onDone(t)
     }
