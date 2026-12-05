@@ -70,7 +70,16 @@ class TvInstaller(private val context: Context, private val log: (String) -> Uni
     }
 
     fun install(d: Dadb, apk: File) {
-        d.install(apk, "-r")
+        // Without this, older TVs (Android 9) stop and wait for a hidden "verify app" check on the TV.
+        shell(d, "settings put global verifier_verify_adb_installs 0")
+        shell(d, "settings put global package_verifier_enable 0")
+        log("جاري نقل التطبيق للتلفزيون (${apk.length() / 1_000_000} ميغا)… قد يأخذ دقيقة أو دقيقتين")
+        val t = System.currentTimeMillis()
+        d.push(apk, "/data/local/tmp/shashati.apk")
+        log("انتقل في ${(System.currentTimeMillis() - t) / 1000} ثانية، جاري التثبيت…")
+        val r = shell(d, "pm install -r /data/local/tmp/shashati.apk")
+        shell(d, "rm -f /data/local/tmp/shashati.apk")
+        if (!r.contains("Success")) throw IllegalStateException("التثبيت ما نجح: $r")
         log("تم التثبيت")
     }
 
