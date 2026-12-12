@@ -115,7 +115,7 @@ fun SpeedScreen(onClose: () -> Unit) {
             ) {
                 work({ inst, tv -> inst.scanApps(tv) }) { list ->
                     apps.clear(); apps.addAll(list)
-                    off.clear(); off.addAll(list.filter { it.disabled || it.suggested }.map { it.pkg })
+                    off.clear(); off.addAll(list.filter { (it.disabled || it.suggested) && !it.note.startsWith("تطبيق أساسي") }.map { it.pkg })
                 }
             }
 

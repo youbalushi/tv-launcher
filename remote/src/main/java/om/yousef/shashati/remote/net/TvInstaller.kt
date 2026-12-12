@@ -275,7 +275,11 @@ class TvInstaller(private val context: Context, private val log: (String) -> Uni
         }
         for (pkg in (launchable + disabledNow).sorted()) {
             if (pkg in keep || pkg in known || out.any { it.pkg == pkg }) continue
-            out += App(pkg, pkg.substringAfterLast('.'), pkg, false, pkg in disabledNow)
+            val tvCore = Regex("(?i)mediatek|tvcenter|tvinput|tvplayer|livetv|hdmi|tvsetting|tvlock").containsMatchIn(pkg)
+            // The TV's own player / input apps: never offered for turning off (HDMI stops working),
+            // but listed if already off, ticked off, so one tap brings them back.
+            if (tvCore && pkg !in disabledNow) continue
+            out += App(pkg, pkg.substringAfterLast('.'), if (tvCore) "تطبيق أساسي للتلفزيون (HDMI والقنوات) — شغّله" else pkg, false, pkg in disabledNow)
         }
         log("وُجد ${out.size} تطبيق ممكن تعطيله")
         return out
