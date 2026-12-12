@@ -419,6 +419,11 @@ private fun PrayerStrip(
     onOpenAdhkar: (Boolean) -> Unit,
 ) {
     val shape = RoundedCornerShape(18.dp)
+    // Between the adhan and the iqama the strip counts down to the iqama of the prayer that just
+    // started (20 minutes, Maghrib 10); after that it moves on to the next prayer.
+    val iqama = prev.time.plusMinutes(if (prev.index == 3) 10 else 20)
+    val waitingIqama = now.isBefore(iqama)
+    val target = if (waitingIqama) iqama else next.time
     Row(
         Modifier.fillMaxWidth().height(62.dp)
             .clip(shape)
@@ -432,8 +437,8 @@ private fun PrayerStrip(
             LineGlyph(Glyph.Dome, Modifier.size(30.dp), C.gold)
             Spacer(Modifier.width(10.dp))
             Column {
-                Text("الصلاة القادمة", fontSize = 11.sp, color = C.gold)
-                Text(PRAYER_NAMES[next.index], fontSize = 19.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp)
+                Text(if (waitingIqama) "إقامة صلاة" else "الصلاة القادمة", fontSize = 11.sp, color = C.gold)
+                Text(PRAYER_NAMES[if (waitingIqama) prev.index else next.index], fontSize = 19.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp)
             }
         }
         Box(Modifier.width(1.dp).height(36.dp).background(Color(0x33FFFFFF)))
@@ -441,14 +446,14 @@ private fun PrayerStrip(
         // Countdown to the next prayer
         Box(Modifier.width(190.dp).fillMaxHeight().padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
             if (Prefs.showNextCard) {
-                val total = Duration.between(prev.time, next.time).toMinutes().coerceAtLeast(1)
-                val left = Duration.between(now, next.time).toMinutes() + 1
+                val total = Duration.between(if (waitingIqama) prev.time else iqama, target).toMinutes().coerceAtLeast(1)
+                val left = Duration.between(now, target).toMinutes() + 1
                 val progress = (1f - left.toFloat() / total).coerceIn(0f, 1f)
                 Column(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         LineGlyph(Glyph.Clock, Modifier.size(12.dp), C.gold)
                         Spacer(Modifier.width(5.dp))
-                        Text("بعد", fontSize = 11.sp, color = Color(0xDDFFFFFF))
+                        Text(if (waitingIqama) "الإقامة بعد" else "بعد", fontSize = 11.sp, color = Color(0xDDFFFFFF))
                     }
                     Text(Dates.duration(left), fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                     Spacer(Modifier.height(4.dp))
