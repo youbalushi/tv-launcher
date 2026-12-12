@@ -11,6 +11,12 @@ import android.net.Uri
 object Inputs {
     /** True from opening an input until شاشتي shows again; the stock home app is allowed meanwhile. */
     @Volatile var watching = false
+        set(v) { if (v && !field) { trace.clear(); forwarded = false }; field = v }
+
+    /** What happened on screen while an input was being opened (shown when it did not work). */
+    val trace = java.util.Collections.synchronizedList(mutableListOf<String>())
+    @Volatile var forwarded = false
+    fun note(s: String) { if (watching && trace.size < 60) trace += s }
 
     data class Source(val id: String, val label: String, val connected: Boolean, val passthrough: Boolean)
 

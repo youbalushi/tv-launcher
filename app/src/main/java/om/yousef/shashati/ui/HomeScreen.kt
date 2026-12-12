@@ -197,6 +197,24 @@ fun HomeScreen(
 
     var inputsOpen by remember { mutableStateOf(false) }
     if (inputsOpen) InputPicker { inputsOpen = false }
+    // After an input attempt that did not reach Xiaomi's player: show what happened, once.
+    var traceText by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(now) {
+        val i = om.yousef.shashati.data.Inputs
+        if (!i.watching && !i.forwarded && i.trace.isNotEmpty() && traceText == null) {
+            traceText = synchronized(i.trace) { i.trace.joinToString("\n") }
+            i.trace.clear()
+        }
+    }
+    traceText?.let { t ->
+        androidx.compose.ui.window.Dialog(onDismissRequest = { traceText = null }) {
+            Column(Modifier.width(720.dp).background(Color(0xF2141A26), RoundedCornerShape(20.dp)).padding(20.dp)) {
+                Text("مصدر الإدخال ما اشتغل — صوّر هذي الشاشة", fontSize = 15.sp, color = C.gold)
+                Spacer(Modifier.height(8.dp))
+                Text(t, fontSize = 11.sp, lineHeight = 14.sp, color = Color.White)
+            }
+        }
+    }
 
     Box(Modifier.fillMaxSize()) {
         HomeBackground()

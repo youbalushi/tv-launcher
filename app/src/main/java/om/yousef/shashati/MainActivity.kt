@@ -148,6 +148,22 @@ class MainActivity : ComponentActivity() {
 
     /** Home button, kids-mode return and app-lock requests all arrive here. */
     private fun handleIntent(intent: Intent?) {
+        val inputs = om.yousef.shashati.data.Inputs
+        if (intent != null && inputs.watching) {
+            inputs.note("intent " + intent.action + " " + intent.categories + " " +
+                intent.extras?.keySet()?.joinToString { k -> k + "=" + intent.extras?.get(k) })
+            // Xiaomi's input chooser plays the chosen HDMI inside its own home screen, so it sends a
+            // Home request — which lands here because شاشتي is the home. Pass it on to Xiaomi's home.
+            if (intent.hasCategory(Intent.CATEGORY_HOME)) {
+                val fwd = Intent(intent).setComponent(null).setPackage("com.mitv.tvhome.atv")
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (runCatching { startActivity(fwd) }.isSuccess) {
+                    inputs.forwarded = true
+                    inputs.note("→ forwarded to com.mitv.tvhome.atv")
+                    return
+                }
+            }
+        }
         when {
             Prefs.kidsMode -> screen = Screen.Kids
             intent?.getStringExtra(EXTRA_LOCK) != null -> {
