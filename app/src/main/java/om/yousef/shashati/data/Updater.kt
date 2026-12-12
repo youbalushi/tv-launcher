@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
@@ -33,6 +34,19 @@ object Updater {
         private set
 
     private var lastCheck = 0L
+    @Volatile private var running = false
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+
+    /**
+     * Checks (and downloads) in the app's own background scope, so leaving the home screen or
+     * opening a channel does not cut a download short. Called when شاشتي comes to the front.
+     */
+    fun start(context: Context, force: Boolean = false) {
+        if (running) return
+        val app = context.applicationContext
+        running = true
+        scope.launch { try { check(app, force) } finally { running = false } }
+    }
 
     private fun current(context: Context): Long = runCatching {
         androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(
@@ -49,14 +63,14 @@ object Updater {
     suspend fun check(context: Context, force: Boolean = false) = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
         if (!force && now - lastCheck < EVERY) return@withContext
-        lastCheck = now
+        if (force) status = "جاري التحقق…"
         runCatching {
             val c = URL(API).openConnection() as HttpURLConnection
             c.connectTimeout = 15_000; c.readTimeout = 15_000
             c.setRequestProperty("Accept", "application/vnd.github+json")
             val json = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
             val build = json.getString("tag_name").removePrefix("build-").toInt()
-            if (build <= current(context)) { ready = null; status = "عندك آخر نسخة منشورة"; return@runCatching }
+            if (build <= current(context)) { ready = null; status = "عندك آخر نسخة منشورة"; lastCheck = now; return@runCatching }
             val assets = json.getJSONArray("assets")
             var url: String? = null; var size = -1L
             for (i in 0 until assets.length()) {
@@ -75,8 +89,9 @@ object Updater {
                 tmp.renameTo(f)
             }
             ready = build
+            lastCheck = now
             status = "تحديث جديد ($build) جاهز — زر «تثبيت» في الشاشة الرئيسية"
-        }.onFailure { status = "ما قدرت أتحقق: تأكد من الإنترنت" }
+        }.onFailure { status = "ما قدرت أتحقق: ${it.javaClass.simpleName} ${it.message.orEmpty().take(80)}" }
     }
 
     fun install(context: Context) {

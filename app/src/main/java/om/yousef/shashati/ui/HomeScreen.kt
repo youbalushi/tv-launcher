@@ -151,7 +151,7 @@ fun HomeScreen(
             delay(1000)
         }
     }
-    LaunchedEffect(version) { om.yousef.shashati.data.Updater.check(context) }
+    LaunchedEffect(version) { om.yousef.shashati.data.Updater.start(context) }
     var weather by remember { mutableStateOf(WeatherRepository.cached()) }
     LaunchedEffect(version) {
         while (true) {
