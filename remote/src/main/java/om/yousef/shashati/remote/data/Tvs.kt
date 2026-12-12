@@ -49,7 +49,7 @@ object TvStore {
         list.forEach {
             a.put(JSONObject().put("host", it.host).put("name", it.name).put("token", it.token ?: "").put("keys", it.keysPaired))
         }
-        sp.edit().putString("tvs", a.toString()).apply()
+        sp.edit().putString("tvs", a.toString()).commit() // written now: the app may close right after pairing
     }
 
     var lastHost: String?
