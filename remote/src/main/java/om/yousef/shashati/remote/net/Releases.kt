@@ -43,7 +43,7 @@ object Releases {
     fun list(token: String? = null): List<Build> {
         val c = open("/releases?per_page=12", token)
         val arr = JSONArray(c.inputStream.bufferedReader().use { it.readText() })
-        return (0 until arr.length()).map { parse(arr.getJSONObject(it)) }
+        return (0 until arr.length()).map { parse(arr.getJSONObject(it)) }.sortedByDescending { it.number }
     }
 
     /** The build TVs update to, or null. */
