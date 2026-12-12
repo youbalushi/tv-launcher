@@ -87,12 +87,13 @@ fun InstallScreen(onClose: () -> Unit) {
 
                 step = 1; steps[1] = St.Run
                 message = "على شاشة التلفزيون: إذا طلع «Allow USB debugging?» اختر Always allow ثم OK"
-                val tv = withContext(Dispatchers.IO) { inst.connect(target) }
+                var tv = withContext(Dispatchers.IO) { inst.connect(target) }
                 message = null
                 steps[1] = St.Ok
                 try {
                     step = 2; steps[2] = St.Run
-                    withContext(Dispatchers.IO) { inst.install(tv, apk) }
+                    progress = 0
+                    tv = withContext(Dispatchers.IO) { inst.install(target, tv, apk) { p -> scope.launch { progress = p } } }
                     steps[2] = St.Ok
 
                     step = 3; steps[3] = St.Run
@@ -184,7 +185,7 @@ fun InstallScreen(onClose: () -> Unit) {
                             }
                             Spacer(Modifier.width(12.dp))
                             Text(
-                                t + if ((i == 0 || i == 4) && steps[i] == St.Run) " ($progress%)" else if (steps[i] == St.Skip) " (تم التخطي)" else "",
+                                t + if ((i == 0 || i == 2 || i == 4) && steps[i] == St.Run) " ($progress%)" else if (steps[i] == St.Skip) " (تم التخطي)" else "",
                                 color = if (steps[i] == St.Wait) C.faint else Color.White, fontSize = 15.sp
                             )
                         }

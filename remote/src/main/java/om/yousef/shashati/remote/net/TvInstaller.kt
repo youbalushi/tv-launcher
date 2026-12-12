@@ -69,18 +69,53 @@ class TvInstaller(private val context: Context, private val log: (String) -> Uni
         return text
     }
 
-    fun install(d: Dadb, apk: File) {
+    /**
+     * Sends the app in 1 MB pieces, reconnecting and resending a piece if the TV drops the connection
+     * (older TVs cut long transfers with "Broken pipe"), then joins them on the TV and installs.
+     * Returns the connection in use at the end (it may be a new one).
+     */
+    fun install(host: String, first: Dadb, apk: File, onProgress: (Int) -> Unit = {}): Dadb {
+        var d = first
         // Without this, older TVs (Android 9) stop and wait for a hidden "verify app" check on the TV.
         shell(d, "settings put global verifier_verify_adb_installs 0")
         shell(d, "settings put global package_verifier_enable 0")
-        log("جاري نقل التطبيق للتلفزيون (${apk.length() / 1_000_000} ميغا)… قد يأخذ دقيقة أو دقيقتين")
-        val t = System.currentTimeMillis()
-        d.push(apk, "/data/local/tmp/shashati.apk")
-        log("انتقل في ${(System.currentTimeMillis() - t) / 1000} ثانية، جاري التثبيت…")
+        val dir = "/data/local/tmp/shashati_parts"
+        shell(d, "rm -rf $dir; mkdir -p $dir")
+        val bytes = apk.readBytes()
+        val size = 1024 * 1024
+        val count = (bytes.size + size - 1) / size
+        log("جاري نقل التطبيق للتلفزيون (${bytes.size / 1_000_000} ميغا، $count جزء)…")
+        val tmp = File(context.cacheDir, "part.bin")
+        for (i in 0 until count) {
+            val from = i * size
+            tmp.writeBytes(bytes.copyOfRange(from, minOf(bytes.size, from + size)))
+            val name = "$dir/p" + i.toString().padStart(3, '0')
+            var tries = 0
+            while (true) {
+                try {
+                    d.push(tmp, name)
+                    break
+                } catch (e: Exception) {
+                    tries++
+                    if (tries > 4) throw e
+                    log("انقطع الاتصال في الجزء ${i + 1}، أعيد المحاولة ($tries)…")
+                    runCatching { d.close() }
+                    Thread.sleep(1500L * tries)
+                    d = runCatching { connect(host) }.getOrElse { d }
+                }
+            }
+            onProgress((i + 1) * 100 / count)
+        }
+        tmp.delete()
+        shell(d, "cat $dir/p* > /data/local/tmp/shashati.apk; rm -rf $dir")
+        val got = shell(d, "wc -c < /data/local/tmp/shashati.apk").trim().toLongOrNull()
+        if (got != bytes.size.toLong()) throw IllegalStateException("الملف وصل ناقص ($got من ${bytes.size})")
+        log("انتقل كامل، جاري التثبيت…")
         val r = shell(d, "pm install -r /data/local/tmp/shashati.apk")
         shell(d, "rm -f /data/local/tmp/shashati.apk")
         if (!r.contains("Success")) throw IllegalStateException("التثبيت ما نجح: $r")
         log("تم التثبيت")
+        return d
     }
 
     /** Same settings the laptop script applied. */
