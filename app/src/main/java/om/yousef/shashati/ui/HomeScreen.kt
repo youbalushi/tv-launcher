@@ -190,6 +190,9 @@ fun HomeScreen(
         else -> null
     }?.takeIf { !Prefs.playedToday(it, now.toLocalDate()) } // once played today, the button goes away
 
+    var inputsOpen by remember { mutableStateOf(false) }
+    if (inputsOpen) InputPicker { inputsOpen = false }
+
     Box(Modifier.fillMaxSize()) {
         HomeBackground()
 
@@ -255,6 +258,10 @@ fun HomeScreen(
                         Spacer(Modifier.width(6.dp))
                         WeatherGlyph(weather?.code ?: 2, weather?.isDay ?: (hour in 6..17), Modifier.size(28.dp))
                     }
+                }
+                Spacer(Modifier.width(12.dp))
+                GlowTile(Modifier.size(36.dp), shape = CircleShape, background = glassBrush, onClick = { inputsOpen = true }) {
+                    LineGlyph(Glyph.Input, Modifier.size(19.dp))
                 }
                 Spacer(Modifier.width(12.dp))
                 GlowTile(Modifier.size(36.dp), shape = CircleShape, background = glassBrush, onClick = { openWifiSettings(context) }) {
@@ -475,6 +482,52 @@ private fun GearGlyph(modifier: Modifier) {
     }
 }
 
+
+/** Choose an input source: HDMI ports (PlayStation, receiver…) or the TV tuner. */
+@Composable
+private fun InputPicker(onClose: () -> Unit) {
+    val context = LocalContext.current
+    val sources = remember { om.yousef.shashati.data.Inputs.list(context) }
+    val first = remember { FocusRequester() }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onClose) {
+        Column(
+            Modifier.width(420.dp)
+                .background(Color(0xE6141A26), RoundedCornerShape(26.dp))
+                .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(26.dp))
+                .padding(22.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.width(2.5.dp).height(16.dp).background(C.gold, RoundedCornerShape(2.dp)))
+                Spacer(Modifier.width(9.dp))
+                Text("مصدر الإدخال", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            }
+            val items = sources.ifEmpty { listOf(null) }
+            items.forEachIndexed { i, src ->
+                GlowTile(
+                    Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp), background = glassBrush,
+                    focusRequester = if (i == 0) first else null,
+                    onClick = {
+                        val ok = if (src != null) om.yousef.shashati.data.Inputs.open(context, src) else om.yousef.shashati.data.Inputs.openTvApp(context)
+                        if (!ok) android.widget.Toast.makeText(context, "ما قدرت أفتح المصدر", android.widget.Toast.LENGTH_SHORT).show()
+                        onClose()
+                    }
+                ) {
+                    Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        LineGlyph(if (src == null || src.passthrough) Glyph.Input else Glyph.Tv, Modifier.size(20.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Text(src?.label ?: "مصادر التلفزيون", fontSize = 16.sp, modifier = Modifier.weight(1f))
+                        if (src != null) Text(
+                            if (src.connected) "● متصل" else "غير متصل", fontSize = 12.sp,
+                            color = if (src.connected) Color(0xFF7BE0A0) else Color(0x88FFFFFF)
+                        )
+                    }
+                }
+            }
+            LaunchedEffect(Unit) { kotlinx.coroutines.delay(120); runCatching { first.requestFocus() } }
+        }
+    }
+}
 
 /** Opens the TV's Wi-Fi network list (falls back to the general network / settings screens). */
 private fun openWifiSettings(context: android.content.Context) {

@@ -62,7 +62,7 @@ fun HomeBackground(modifier: Modifier = Modifier) {
 private fun DrawScope.st(f: Float = 0.085f) = Stroke(width = size.width * f, cap = StrokeCap.Round, join = StrokeJoin.Round)
 
 /** Small line icons used on the home screen. */
-enum class Glyph { Tv, Grid, Calendar, Moon, Clock, Pin, Cast, Play, Photo, LiveTv, Dome }
+enum class Glyph { Tv, Grid, Calendar, Moon, Clock, Pin, Cast, Play, Photo, LiveTv, Dome, Input }
 
 @Composable
 fun LineGlyph(g: Glyph, modifier: Modifier, color: Color = Color.White) {
@@ -106,6 +106,13 @@ fun LineGlyph(g: Glyph, modifier: Modifier, color: Color = Color.White) {
                 }
                 drawPath(path, color)
                 drawCircle(Color(0xFF16305F), s * 0.13f, Offset(s * 0.5f, s * 0.38f))
+            }
+            Glyph.Input -> {
+                // a screen with an arrow coming in from the side
+                drawRoundRect(color, Offset(s * 0.3f, s * 0.18f), Size(s * 0.62f, s * 0.56f), CornerRadius(s * 0.08f), style = st())
+                p(0.38f to 0.9f, 0.84f to 0.9f)
+                p(0.06f to 0.46f, 0.58f to 0.46f)
+                p(0.44f to 0.32f, 0.58f to 0.46f, 0.44f to 0.6f)
             }
             Glyph.Cast -> {
                 for ((i, r) in listOf(0.42f, 0.28f).withIndex()) {
