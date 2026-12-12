@@ -23,7 +23,7 @@ import java.net.URL
 /**
  * Updates شاشتي from the project's GitHub releases: checks now and then, downloads a newer
  * build in the background, and when the owner presses «تثبيت» hands it to Android's installer
- * (Android asks once on the TV to confirm).
+ * (Android asks once on the TV to confirm). Build 101 was the first auto-update test.
  */
 object Updater {
     private const val API = "https://api.github.com/repos/youbalushi/tv-launcher/releases/latest"
