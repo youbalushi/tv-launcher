@@ -122,6 +122,16 @@ fun SettingsScreen(initialSection: Int, onBack: () -> Unit, onChanged: () -> Uni
                                 androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(pi).toString()
                             }.getOrDefault("")
                         }
+                        val upScope = androidx.compose.runtime.rememberCoroutineScope()
+                        val upStatus = om.yousef.shashati.data.Updater.status
+                        om.yousef.shashati.ui.GlowTile(
+                            Modifier.padding(bottom = 6.dp).height(32.dp), shape = RoundedCornerShape(50),
+                            background = om.yousef.shashati.ui.glassBrush,
+                            onClick = { upScope.launch { om.yousef.shashati.data.Updater.check(context, force = true) } }
+                        ) {
+                            Text("تحقق من التحديث", fontSize = 12.sp, modifier = Modifier.padding(horizontal = 14.dp))
+                        }
+                        if (upStatus.isNotEmpty()) Text(upStatus, fontSize = 11.sp, color = C.gold, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
                         Text(
                             "تطوير يوسف البلوشي · الإصدار $ver",
                             fontSize = 11.sp, color = C.faint,

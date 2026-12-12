@@ -26,7 +26,7 @@ import java.net.URL
  */
 object Updater {
     private const val API = "https://api.github.com/repos/youbalushi/tv-launcher/releases/latest"
-    private const val EVERY = 6 * 60 * 60_000L
+    private const val EVERY = 30 * 60_000L
 
     /** Build number that is downloaded and ready to install, or null. */
     var ready by mutableStateOf<Int?>(null)
@@ -42,6 +42,10 @@ object Updater {
 
     private fun file(context: Context, build: Int) = File(context.cacheDir, "update-$build.apk")
 
+    /** Result of the last check, for the settings button. */
+    var status by mutableStateOf("")
+        private set
+
     suspend fun check(context: Context, force: Boolean = false) = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
         if (!force && now - lastCheck < EVERY) return@withContext
@@ -52,7 +56,7 @@ object Updater {
             c.setRequestProperty("Accept", "application/vnd.github+json")
             val json = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
             val build = json.getString("tag_name").removePrefix("build-").toInt()
-            if (build <= current(context)) { ready = null; return@runCatching }
+            if (build <= current(context)) { ready = null; status = "عندك آخر نسخة منشورة"; return@runCatching }
             val assets = json.getJSONArray("assets")
             var url: String? = null; var size = -1L
             for (i in 0 until assets.length()) {
@@ -71,7 +75,8 @@ object Updater {
                 tmp.renameTo(f)
             }
             ready = build
-        }
+            status = "تحديث جديد ($build) جاهز — زر «تثبيت» في الشاشة الرئيسية"
+        }.onFailure { status = "ما قدرت أتحقق: تأكد من الإنترنت" }
     }
 
     fun install(context: Context) {

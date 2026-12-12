@@ -130,7 +130,7 @@ fun Modifier.outerGlow(shape: Shape, color: Color, spread: Dp = 10.dp): Modifier
     }
 }
 
-private val glassBrush = Brush.linearGradient(listOf(Color(0x30FFFFFF), Color(0x10FFFFFF)))
+internal val glassBrush = Brush.linearGradient(listOf(Color(0x30FFFFFF), Color(0x10FFFFFF)))
 
 @Composable
 fun HomeScreen(
