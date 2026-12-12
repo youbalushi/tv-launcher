@@ -9,6 +9,9 @@ import android.net.Uri
 
 /** The TV's input sources (HDMI ports, devices on them, the tuner) and opening one. */
 object Inputs {
+    /** True from opening an input until شاشتي shows again; the stock home app is allowed meanwhile. */
+    @Volatile var watching = false
+
     data class Source(val id: String, val label: String, val connected: Boolean, val passthrough: Boolean)
 
     fun list(context: Context): List<Source> {
@@ -42,6 +45,7 @@ object Inputs {
     fun open(context: Context, s: Source): Boolean {
         val uri: Uri = if (s.passthrough) TvContract.buildChannelUriForPassthroughInput(s.id) else TvContract.buildChannelsUriForInput(s.id)
         val errors = mutableListOf<String>()
+        watching = true
         fun attempt(tag: String, i: Intent): Boolean {
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             return try { context.startActivity(i); true } catch (e: Exception) { errors += "$tag:${e.javaClass.simpleName}"; false }
@@ -73,6 +77,7 @@ object Inputs {
                 .activities?.any { it.name == cls && it.exported } == true
         }.getOrDefault(false)
         if (!exists) return false
+        watching = true
         return runCatching {
             context.startActivity(Intent().setClassName(pkg, cls).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true
         }.getOrDefault(false)

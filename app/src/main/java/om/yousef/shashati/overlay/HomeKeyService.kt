@@ -51,7 +51,12 @@ class HomeKeyService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
+        if (pkg == packageName) om.yousef.shashati.data.Inputs.watching = false
         if (isNeutral(pkg)) return
+
+        // Xiaomi's input chooser and HDMI player live in the stock home app: leave them open
+        // after the input button was used, until شاشتي is back on screen.
+        if (pkg in stockHomes && om.yousef.shashati.data.Inputs.watching) return
 
         if (pkg in stockHomes && !Prefs.originalAllowed) {
             openHome()
