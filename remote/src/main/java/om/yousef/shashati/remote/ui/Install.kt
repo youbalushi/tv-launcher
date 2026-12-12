@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -65,6 +66,19 @@ fun InstallScreen(onClose: () -> Unit) {
     val prefs = remember { context.getSharedPreferences("remote", android.content.Context.MODE_PRIVATE) }
     var driveLink by remember { mutableStateOf(prefs.getString("driveLink", "") ?: "") }
     var running by remember { mutableStateOf(false) }
+    // Which build to install: the published one (default) or the newest test build.
+    var useTest by remember { mutableStateOf(false) }
+    var newestTest by remember { mutableStateOf<om.yousef.shashati.remote.net.Releases.Build?>(null) }
+    var publishedNo by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val all = om.yousef.shashati.remote.net.Releases.list()
+                publishedNo = om.yousef.shashati.remote.net.Releases.published()?.number
+                newestTest = all.firstOrNull()?.takeIf { it.test && it.number > (publishedNo ?: 0) && it.apk != null }
+            }
+        }
+    }
     var progress by remember { mutableStateOf(0) }
     val steps = remember { mutableStateListOf(St.Wait, St.Wait, St.Wait, St.Wait, St.Wait) }
     val titles = listOf("تنزيل آخر نسخة من شاشتي", "الاتصال بالتلفزيون", "التثبيت", "تفعيل زر Home والأذان وشاشة التوقف", "تنزيل ونقل الشعارات والأذكار من درايف")
@@ -82,7 +96,8 @@ fun InstallScreen(onClose: () -> Unit) {
             var step = 0
             try {
                 steps[0] = St.Run
-                val apk = withContext(Dispatchers.IO) { inst.download { p -> scope.launch { progress = p } } }
+                val url = newestTest?.apk?.takeIf { useTest } ?: TvInstaller.APK_URL
+                val apk = withContext(Dispatchers.IO) { inst.download(url) { p -> scope.launch { progress = p } } }
                 steps[0] = St.Ok
 
                 step = 1; steps[1] = St.Run
@@ -145,6 +160,13 @@ fun InstallScreen(onClose: () -> Unit) {
                     Text("ينفع للتثبيت لأول مرة وللتحديث، والإعدادات تبقى.", color = C.faint, fontSize = 12.sp)
                 }
             }
+
+            Text("النسخة", color = C.gold, fontWeight = FontWeight.Medium)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Pill("المنشورة" + (publishedNo?.let { " · $it" } ?: ""), !useTest) { useTest = false }
+                newestTest?.let { t -> Pill("تجريبية · ${t.number}", useTest) { useTest = true } }
+            }
+            if (useTest) Text("للتجربة على هذا التلفزيون بس. باقي التلفزيونات ما توصلها إلا إذا نشرتها.", color = C.faint, fontSize = 12.sp)
 
             Text("التلفزيون", color = C.gold, fontWeight = FontWeight.Medium)
             if (choices.isNotEmpty()) {

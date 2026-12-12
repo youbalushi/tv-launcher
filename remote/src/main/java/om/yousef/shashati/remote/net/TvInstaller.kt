@@ -28,9 +28,9 @@ class TvInstaller(private val context: Context, private val log: (String) -> Uni
     }
 
     /** Downloads the latest شاشتي. */
-    fun download(onProgress: (Int) -> Unit): File {
+    fun download(url: String = APK_URL, onProgress: (Int) -> Unit): File {
         val out = File(context.cacheDir, "shashati.apk")
-        val c = URL(APK_URL).openConnection() as HttpURLConnection
+        val c = URL(url).openConnection() as HttpURLConnection
         c.instanceFollowRedirects = true
         c.connectTimeout = 15_000
         c.readTimeout = 30_000

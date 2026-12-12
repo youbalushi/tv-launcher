@@ -34,6 +34,7 @@ class MainActivity : ComponentActivity() {
         data object Remote : Screen
         data object Install : Screen
         data object Speed : Screen
+        data object Publish : Screen
     }
 
     private var screen by mutableStateOf<Screen>(Screen.Loading)
@@ -70,12 +71,17 @@ class MainActivity : ComponentActivity() {
                             onPair = { found -> screen = Screen.Pair(found) },
                             onInstall = { screen = Screen.Install },
                             onSpeed = { screen = Screen.Speed },
+                            onPublish = { screen = Screen.Publish },
                             onBack = back,
                         )
                     }
                     Screen.Install -> {
                         BackHandler { screen = Screen.List }
                         om.yousef.shashati.remote.ui.InstallScreen(onClose = { screen = Screen.List })
+                    }
+                    Screen.Publish -> {
+                        BackHandler { screen = Screen.List }
+                        om.yousef.shashati.remote.ui.PublishScreen(onClose = { screen = Screen.List })
                     }
                     Screen.Speed -> {
                         BackHandler { screen = Screen.List }

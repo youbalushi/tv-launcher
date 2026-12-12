@@ -66,4 +66,6 @@ jobs:
           files: |
             shashati.apk
             shashati-remote.apk
-          make_latest: true
+          # Every build is a test build; the owner publishes one from «ريموت شاشتي» → «نشر التحديث».
+          prerelease: true
+          make_latest: false
