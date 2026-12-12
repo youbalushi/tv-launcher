@@ -60,6 +60,14 @@ object Inputs {
             if (p != null) i.setPackage(p)
             if (attempt("mi@${p ?: "-"}", i)) return true
         }
+        // 4. Activities in the TV's own apps that look like an input/source screen, given the input id.
+        for (p in players) {
+            val acts = runCatching { pm.getPackageInfo(p, android.content.pm.PackageManager.GET_ACTIVITIES).activities?.toList() }.getOrNull().orEmpty()
+            for (a in acts.filter { it.exported && Regex("(?i)source|hdmi|passthrough|livetv|tvplayer|player").containsMatchIn(it.name) }) {
+                val i = Intent(Intent.ACTION_VIEW, uri).setClassName(p, a.name).putExtra("input", s.id).putExtra("inputId", s.id)
+                if (attempt("act@${a.name.substringAfterLast('.')}", i)) return true
+            }
+        }
         lastError = "players=" + players.joinToString(",").ifEmpty { "none" } + " | " + errors.joinToString(" ")
         return false
     }
@@ -73,6 +81,21 @@ object Inputs {
             ?: return false
         val i = pm.getLeanbackLaunchIntentForPackage(pkg) ?: pm.getLaunchIntentForPackage(pkg) ?: return false
         return start(context, i)
+    }
+
+    /** Exported activities of the TV's own apps, to find the one that switches inputs. */
+    fun diagnose(context: Context): String {
+        val pm = context.packageManager
+        val pkgs = pm.getInstalledPackages(0).map { it.packageName }.filter { p ->
+            p.contains("mitv") || p.contains("mediatek") || p.contains("xiaomi") || p.contains("tvplayer") || p == "com.android.tv"
+        }
+        val sb = StringBuilder()
+        for (p in pkgs.sorted()) {
+            val acts = runCatching { pm.getPackageInfo(p, android.content.pm.PackageManager.GET_ACTIVITIES).activities?.toList() }.getOrNull().orEmpty()
+                .filter { it.exported }.map { it.name.removePrefix(p) }
+            if (acts.isNotEmpty()) sb.append("■ ").append(p).append('\n').append(acts.joinToString("\n") { "  $it" }).append('\n')
+        }
+        return sb.toString()
     }
 
     private fun start(context: Context, i: Intent): Boolean {
