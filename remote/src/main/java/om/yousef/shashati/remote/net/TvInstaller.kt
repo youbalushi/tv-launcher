@@ -129,6 +129,8 @@ class TvInstaller(private val context: Context, private val log: (String) -> Uni
         shell(d, "settings put secure enabled_accessibility_services " + (list + service).joinToString(":"))
         shell(d, "settings put secure accessibility_enabled 1")
         shell(d, "appops set $PKG WRITE_SETTINGS allow")
+        // Lets شاشتي install its own updates from GitHub.
+        shell(d, "appops set $PKG REQUEST_INSTALL_PACKAGES allow")
         shell(d, "settings put secure screensaver_enabled 1")
         shell(d, "settings put secure screensaver_components $PKG/$PKG.overlay.PrayerDream")
     }

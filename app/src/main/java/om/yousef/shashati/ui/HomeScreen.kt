@@ -151,6 +151,7 @@ fun HomeScreen(
             delay(1000)
         }
     }
+    LaunchedEffect(version) { om.yousef.shashati.data.Updater.check(context) }
     var weather by remember { mutableStateOf(WeatherRepository.cached()) }
     LaunchedEffect(version) {
         while (true) {
@@ -260,6 +261,19 @@ fun HomeScreen(
                     }
                 }
                 Spacer(Modifier.width(12.dp))
+                om.yousef.shashati.data.Updater.ready?.let { build ->
+                    GlowTile(
+                        Modifier.height(36.dp), shape = RoundedCornerShape(50),
+                        background = Brush.horizontalGradient(listOf(Color(0x40FFC46B), Color(0x26FFC46B))),
+                        onClick = { om.yousef.shashati.data.Updater.install(context) }
+                    ) {
+                        Text(
+                            "⬆  تحديث جديد ($build) — تثبيت", fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFFFFE2A8), modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                }
                 GlowTile(Modifier.size(36.dp), shape = CircleShape, background = glassBrush, onClick = { if (!om.yousef.shashati.data.Inputs.openXiaomiChooser(context)) inputsOpen = true }) {
                     LineGlyph(Glyph.Input, Modifier.size(19.dp))
                 }
