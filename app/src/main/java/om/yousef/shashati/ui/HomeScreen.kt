@@ -509,7 +509,7 @@ private fun InputPicker(onClose: () -> Unit) {
                     focusRequester = if (i == 0) first else null,
                     onClick = {
                         val ok = if (src != null) om.yousef.shashati.data.Inputs.open(context, src) else om.yousef.shashati.data.Inputs.openTvApp(context)
-                        if (!ok) android.widget.Toast.makeText(context, "ما قدرت أفتح المصدر", android.widget.Toast.LENGTH_SHORT).show()
+                        if (!ok) android.widget.Toast.makeText(context, "ما قدرت أفتح المصدر\n" + om.yousef.shashati.data.Inputs.lastError.take(300), android.widget.Toast.LENGTH_LONG).show()
                         onClose()
                     }
                 ) {
@@ -517,7 +517,7 @@ private fun InputPicker(onClose: () -> Unit) {
                         LineGlyph(if (src == null || src.passthrough) Glyph.Input else Glyph.Tv, Modifier.size(20.dp))
                         Spacer(Modifier.width(12.dp))
                         Text(src?.label ?: "مصادر التلفزيون", fontSize = 16.sp, modifier = Modifier.weight(1f))
-                        if (src != null) Text(
+                        if (src != null && om.yousef.shashati.data.Inputs.stateKnown && src.passthrough) Text(
                             if (src.connected) "● متصل" else "غير متصل", fontSize = 12.sp,
                             color = if (src.connected) Color(0xFF7BE0A0) else Color(0x88FFFFFF)
                         )
