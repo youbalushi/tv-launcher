@@ -60,14 +60,6 @@ object Inputs {
             if (p != null) i.setPackage(p)
             if (attempt("mi@${p ?: "-"}", i)) return true
         }
-        // 4. Activities in the TV's own apps that look like an input/source screen, given the input id.
-        for (p in players) {
-            val acts = runCatching { pm.getPackageInfo(p, android.content.pm.PackageManager.GET_ACTIVITIES).activities?.toList() }.getOrNull().orEmpty()
-            for (a in acts.filter { it.exported && Regex("(?i)source|hdmi|passthrough|livetv|tvplayer|player").containsMatchIn(it.name) }) {
-                val i = Intent(Intent.ACTION_VIEW, uri).setClassName(p, a.name).putExtra("input", s.id).putExtra("inputId", s.id)
-                if (attempt("act@${a.name.substringAfterLast('.')}", i)) return true
-            }
-        }
         lastError = "players=" + players.joinToString(",").ifEmpty { "none" } + " | " + errors.joinToString(" ")
         return false
     }
