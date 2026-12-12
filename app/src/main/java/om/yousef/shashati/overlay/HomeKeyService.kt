@@ -51,7 +51,6 @@ class HomeKeyService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
-        om.yousef.shashati.data.Inputs.note("win " + pkg + " / " + event.className)
         if (isNeutral(pkg)) return
 
         // Xiaomi's input chooser and HDMI player live in the stock home app: leave them open

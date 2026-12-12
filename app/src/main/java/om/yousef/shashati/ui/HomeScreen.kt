@@ -1,10 +1,5 @@
 package om.yousef.shashati.ui
 
-import androidx.compose.foundation.focusable
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import kotlinx.coroutines.launch
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
@@ -197,24 +192,6 @@ fun HomeScreen(
 
     var inputsOpen by remember { mutableStateOf(false) }
     if (inputsOpen) InputPicker { inputsOpen = false }
-    // After an input attempt that did not reach Xiaomi's player: show what happened, once.
-    var traceText by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(now) {
-        val i = om.yousef.shashati.data.Inputs
-        if (!i.watching && !i.forwarded && i.trace.isNotEmpty() && traceText == null) {
-            traceText = synchronized(i.trace) { i.trace.joinToString("\n") }
-            i.trace.clear()
-        }
-    }
-    traceText?.let { t ->
-        androidx.compose.ui.window.Dialog(onDismissRequest = { traceText = null }) {
-            Column(Modifier.width(720.dp).background(Color(0xF2141A26), RoundedCornerShape(20.dp)).padding(20.dp)) {
-                Text("مصدر الإدخال ما اشتغل — صوّر هذي الشاشة", fontSize = 15.sp, color = C.gold)
-                Spacer(Modifier.height(8.dp))
-                Text(t, fontSize = 11.sp, lineHeight = 14.sp, color = Color.White)
-            }
-        }
-    }
 
     Box(Modifier.fillMaxSize()) {
         HomeBackground()
@@ -512,36 +489,6 @@ private fun InputPicker(onClose: () -> Unit) {
     val context = LocalContext.current
     val sources = remember { om.yousef.shashati.data.Inputs.list(context) }
     val first = remember { FocusRequester() }
-    var diag by remember { mutableStateOf<String?>(null) }
-    diag?.let { text ->
-        // Shown once when no way of opening an input worked: a photo of it tells which screen to use.
-        androidx.compose.ui.window.Dialog(onDismissRequest = onClose, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
-            val sc = androidx.compose.foundation.rememberScrollState()
-            val f = remember { FocusRequester() }
-            val scope = androidx.compose.runtime.rememberCoroutineScope()
-            Column(
-                Modifier.fillMaxSize().padding(30.dp).background(Color(0xF2141A26), RoundedCornerShape(20.dp)).padding(20.dp)
-            ) {
-                Text("ما قدرت أفتح المصدر — صوّر هذي الشاشة (▲▼ للتمرير)", fontSize = 15.sp, color = C.gold)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text, fontSize = 10.sp, lineHeight = 13.sp, color = Color.White,
-                    modifier = Modifier.focusRequester(f).focusable()
-                        .onPreviewKeyEvent { e ->
-                            if (e.nativeKeyEvent.action != android.view.KeyEvent.ACTION_DOWN) return@onPreviewKeyEvent false
-                            when (e.nativeKeyEvent.keyCode) {
-                                android.view.KeyEvent.KEYCODE_DPAD_DOWN -> { scope.launch { sc.animateScrollBy(300f) }; true }
-                                android.view.KeyEvent.KEYCODE_DPAD_UP -> { scope.launch { sc.animateScrollBy(-300f) }; true }
-                                else -> false
-                            }
-                        }
-                        .verticalScroll(sc)
-                )
-            }
-            LaunchedEffect(Unit) { kotlinx.coroutines.delay(120); runCatching { f.requestFocus() } }
-        }
-        return
-    }
     androidx.compose.ui.window.Dialog(onDismissRequest = onClose) {
         Column(
             Modifier.width(420.dp)
@@ -562,8 +509,8 @@ private fun InputPicker(onClose: () -> Unit) {
                     focusRequester = if (i == 0) first else null,
                     onClick = {
                         val ok = if (src != null) om.yousef.shashati.data.Inputs.open(context, src) else om.yousef.shashati.data.Inputs.openTvApp(context)
-                        if (!ok) diag = om.yousef.shashati.data.Inputs.lastError + "\n\n" + om.yousef.shashati.data.Inputs.diagnose(context)
-                        else onClose()
+                        if (!ok) android.widget.Toast.makeText(context, "ما قدرت أفتح المصدر", android.widget.Toast.LENGTH_SHORT).show()
+                        onClose()
                     }
                 ) {
                     Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
