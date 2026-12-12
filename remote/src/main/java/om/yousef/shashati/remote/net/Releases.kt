@@ -39,11 +39,11 @@ object Releases {
         )
     }
 
-    /** Newest first. */
+    /** Newest first. (GitHub lists published builds before test builds, so all are read and sorted here.) */
     fun list(token: String? = null): List<Build> {
-        val c = open("/releases?per_page=12", token)
+        val c = open("/releases?per_page=100", token)
         val arr = JSONArray(c.inputStream.bufferedReader().use { it.readText() })
-        return (0 until arr.length()).map { parse(arr.getJSONObject(it)) }.sortedByDescending { it.number }
+        return (0 until arr.length()).map { parse(arr.getJSONObject(it)) }.sortedByDescending { it.number }.take(12)
     }
 
     /** The build TVs update to, or null. */
