@@ -265,7 +265,7 @@ fun HomeScreen(
                     }
                 }
                 Spacer(Modifier.width(12.dp))
-                GlowTile(Modifier.size(36.dp), shape = CircleShape, background = glassBrush, onClick = { inputsOpen = true }) {
+                GlowTile(Modifier.size(36.dp), shape = CircleShape, background = glassBrush, onClick = { if (!om.yousef.shashati.data.Inputs.openXiaomiChooser(context)) inputsOpen = true }) {
                     LineGlyph(Glyph.Input, Modifier.size(19.dp))
                 }
                 Spacer(Modifier.width(12.dp))

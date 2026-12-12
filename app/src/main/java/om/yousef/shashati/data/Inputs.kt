@@ -64,6 +64,20 @@ object Inputs {
         return false
     }
 
+    /** Xiaomi TVs (PatchWall): the TV's own input-source chooser, the same one the remote's Input key opens. */
+    fun openXiaomiChooser(context: Context): Boolean {
+        val pkg = "com.mitv.tvhome.atv"
+        val cls = "$pkg.app.tv.InputSourcePopupActivity"
+        val exists = runCatching {
+            context.packageManager.getPackageInfo(pkg, android.content.pm.PackageManager.GET_ACTIVITIES)
+                .activities?.any { it.name == cls && it.exported } == true
+        }.getOrDefault(false)
+        if (!exists) return false
+        return runCatching {
+            context.startActivity(Intent().setClassName(pkg, cls).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true
+        }.getOrDefault(false)
+    }
+
     /** When the TV lists no inputs: open its own TV / input app. */
     fun openTvApp(context: Context): Boolean {
         val pm = context.packageManager
