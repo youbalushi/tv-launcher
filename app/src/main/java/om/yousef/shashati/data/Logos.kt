@@ -36,17 +36,18 @@ object Logos {
      * Named <channel id>.png or <app package>.png, shown exactly as they are.
      */
     /**
-     * The owner's own logo for a channel id or app package: a file pushed to the TV's logos folder
-     * wins (for trying a new logo), otherwise the one built into the app (assets/logos).
+     * The owner's own logo for a channel id or app package: the one built into the app
+     * (assets/logos) always wins; a file in the TV's logos folder is used only for a channel
+     * or app that has no built-in logo.
      */
     fun userLogo(context: Context, id: String): ImageBitmap? {
-        val f = context.getExternalFilesDir("logos")?.let { File(it, "$id.png") }
-        if (f != null && f.exists()) return runCatching { BitmapFactory.decodeFile(f.path)?.asImageBitmap() }.getOrNull()
-        val key = "asset_$id"
+        val key = "user_$id"
         synchronized(mem) { if (mem.containsKey(key)) return mem[key] }
         val bmp = runCatching {
             context.assets.open("logos/$id.png").use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
-        }.getOrNull()
+        }.getOrNull() ?: context.getExternalFilesDir("logos")?.let { File(it, "$id.png") }
+            ?.takeIf { it.exists() }
+            ?.let { f -> runCatching { BitmapFactory.decodeFile(f.path)?.asImageBitmap() }.getOrNull() }
         synchronized(mem) { mem[key] = bmp }
         return bmp
     }
