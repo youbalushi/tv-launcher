@@ -81,7 +81,7 @@ fun InstallScreen(onClose: () -> Unit) {
     }
     var progress by remember { mutableStateOf(0) }
     val steps = remember { mutableStateListOf(St.Wait, St.Wait, St.Wait, St.Wait, St.Wait) }
-    val titles = listOf("تنزيل آخر نسخة من شاشتي", "الاتصال بالتلفزيون", "التثبيت", "تفعيل زر Home والأذان وشاشة التوقف", "تنزيل ونقل الشعارات والأذكار من درايف")
+    val titles = listOf("تنزيل آخر نسخة من شاشتي", "الاتصال بالتلفزيون", "التثبيت", "تفعيل زر Home والأذان وشاشة التوقف", "تنزيل ونقل الأذكار من درايف")
     var message by remember { mutableStateOf<String?>(null) }
     val logs = remember { mutableStateListOf<String>() }
 
@@ -179,12 +179,12 @@ fun InstallScreen(onClose: () -> Unit) {
                 Modifier.fillMaxWidth(), KeyboardOptions(keyboardType = KeyboardType.Decimal), ltr = true
             )
 
-            Text("رابط ملف الشعارات والأذكار في Google Drive", color = C.gold, fontWeight = FontWeight.Medium)
+            Text("رابط ملف الأذكار في Google Drive", color = C.gold, fontWeight = FontWeight.Medium)
             Field(
                 driveLink, { driveLink = it.trim(); prefs.edit().putString("driveLink", driveLink).apply() },
-                "الصق رابط shashati_files.zip", Modifier.fillMaxWidth(), ltr = true
+                "الصق رابط ملف الأذكار (zip)", Modifier.fillMaxWidth(), ltr = true
             )
-            Text("يُحفظ الرابط في الجوال، فتلصقه مرة وحدة بس. اتركه فاضي إذا ما تبي تنقل الملفات.", color = C.faint, fontSize = 12.sp)
+            Text("يُحفظ الرابط في الجوال، فتلصقه مرة وحدة بس. اتركه فاضي إذا الأذكار موجودة على التلفزيون. الشعارات صارت داخل شاشتي.", color = C.faint, fontSize = 12.sp)
 
             GoldButton(
                 if (running) "جاري التثبيت…" else "ابدأ التثبيت",

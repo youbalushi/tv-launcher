@@ -35,10 +35,20 @@ object Logos {
      * Logos the owner copies to the TV from the laptop (Desktop\\Claude\\logos → shashati_logos.bat).
      * Named <channel id>.png or <app package>.png, shown exactly as they are.
      */
+    /**
+     * The owner's own logo for a channel id or app package: a file pushed to the TV's logos folder
+     * wins (for trying a new logo), otherwise the one built into the app (assets/logos).
+     */
     fun userLogo(context: Context, id: String): ImageBitmap? {
-        val f = File(context.getExternalFilesDir("logos") ?: return null, "$id.png")
-        if (!f.exists()) return null
-        return runCatching { BitmapFactory.decodeFile(f.path)?.asImageBitmap() }.getOrNull()
+        val f = context.getExternalFilesDir("logos")?.let { File(it, "$id.png") }
+        if (f != null && f.exists()) return runCatching { BitmapFactory.decodeFile(f.path)?.asImageBitmap() }.getOrNull()
+        val key = "asset_$id"
+        synchronized(mem) { if (mem.containsKey(key)) return mem[key] }
+        val bmp = runCatching {
+            context.assets.open("logos/$id.png").use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
+        }.getOrNull()
+        synchronized(mem) { mem[key] = bmp }
+        return bmp
     }
 
     fun cachedChannel(context: Context, ch: Channel): ImageBitmap? {

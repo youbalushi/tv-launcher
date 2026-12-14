@@ -192,7 +192,10 @@ class TvInstaller(private val context: Context, private val log: (String) -> Uni
         throw IllegalStateException("ما قدرت أنزّل الملف من درايف")
     }
 
-    /** Puts every logos/… and adhkar/… file from the zip on the TV. */
+    /**
+     * Puts the adhkar recordings from the Drive file on the TV. The file can be a zip (with or
+     * without an adhkar/ folder) holding morning.* and evening.*. Logos are built into شاشتي now.
+     */
     fun pushZip(d: Dadb, zip: File): Int {
         val tmp = File(context.cacheDir, "zip").apply { deleteRecursively(); mkdirs() }
         var count = 0
@@ -200,10 +203,11 @@ class TvInstaller(private val context: Context, private val log: (String) -> Uni
             for (e in z.entries()) {
                 if (e.isDirectory) continue
                 val parts = e.name.replace('\\', '/').split('/').filter { it.isNotEmpty() }
-                val folder = parts.dropLast(1).lastOrNull()?.lowercase() ?: continue
                 val name = parts.last()
-                if (folder != "logos" && folder != "adhkar") continue
                 if (name.startsWith(".")) continue
+                val base = name.substringBeforeLast('.').lowercase()
+                if (base != "morning" && base != "evening") continue
+                val folder = "adhkar"
                 val f = File(tmp, name)
                 z.getInputStream(e).use { i -> f.outputStream().use { i.copyTo(it) } }
                 d.shell("mkdir -p $DATA/$folder")
@@ -212,15 +216,15 @@ class TvInstaller(private val context: Context, private val log: (String) -> Uni
                 count++
             }
         }
-        log("نُقل $count ملف (شعارات وأذكار)")
+        log("نُقل $count ملف أذكار")
         return count
     }
 
-    /** Copies the owner's logos and adhkar recordings from another TV that already has them. */
+    /** Copies the adhkar recordings from another TV that already has them. */
     fun copyFiles(from: Dadb, to: Dadb): Int {
         val tmp = File(context.cacheDir, "copy").apply { deleteRecursively(); mkdirs() }
         var count = 0
-        for (folder in listOf("logos", "adhkar")) {
+        for (folder in listOf("adhkar")) {
             val names = from.shell("ls $DATA/$folder").output.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.contains("No such") }
             if (names.isEmpty()) continue
             to.shell("mkdir -p $DATA/$folder")
