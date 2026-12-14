@@ -264,12 +264,29 @@ private fun ChannelMenu(
     onOpen: () -> Unit,
     onDelete: () -> Unit,
     onCancel: () -> Unit,
+) = ActionMenu(
+    ch.name, "فتح القناة", "حذف القناة", "الحذف يطلب الرقم السري، وتقدر ترجعها من الإعدادات",
+    holding, onRelease, onOpen, onDelete, onCancel
+)
+
+/** The long-press menu (open / delete / cancel) shared by channels and apps. */
+@Composable
+internal fun ActionMenu(
+    title: String,
+    openLabel: String,
+    deleteLabel: String?,
+    note: String,
+    holding: Boolean,
+    onRelease: () -> Unit,
+    onOpen: () -> Unit,
+    onDelete: () -> Unit,
+    onCancel: () -> Unit,
 ) {
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { delay(80); runCatching { first.requestFocus() } }
     Box(
         Modifier.fillMaxSize().background(Color(0xB3070D1C))
-            // While OK from the long press is still held, its release must not press «فتح القناة».
+            // While OK from the long press is still held, its release must not press «فتح».
             .onPreviewKeyEvent { e ->
                 val k = e.nativeKeyEvent.keyCode
                 val ok = k == android.view.KeyEvent.KEYCODE_DPAD_CENTER || k == android.view.KeyEvent.KEYCODE_ENTER
@@ -287,11 +304,11 @@ private fun ChannelMenu(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(ch.name, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-            Pill("فتح القناة", selected = false, modifier = Modifier.fillMaxWidth().focusRequester(first), fontSize = 15, onClick = onOpen)
-            Pill("حذف القناة", selected = false, modifier = Modifier.fillMaxWidth(), fontSize = 15, onClick = onDelete)
+            Text(title, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            Pill(openLabel, selected = false, modifier = Modifier.fillMaxWidth().focusRequester(first), fontSize = 15, onClick = onOpen)
+            if (deleteLabel != null) Pill(deleteLabel, selected = false, modifier = Modifier.fillMaxWidth(), fontSize = 15, onClick = onDelete)
             Pill("إلغاء", selected = false, modifier = Modifier.fillMaxWidth(), fontSize = 15, onClick = onCancel)
-            Text("الحذف يطلب الرقم السري، وتقدر ترجعها من الإعدادات", fontSize = 11.sp, color = C.dim)
+            if (note.isNotEmpty()) Text(note, fontSize = 11.sp, color = C.dim)
         }
     }
 }
