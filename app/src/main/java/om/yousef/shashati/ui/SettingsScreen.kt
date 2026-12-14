@@ -99,6 +99,12 @@ fun SettingsScreen(initialSection: Int, onBack: () -> Unit, onChanged: () -> Uni
                 }
                 else -> Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                     Column(Modifier.width(220.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                      // The section list scrolls on its own, so the update button and the credit
+                      // line below it always stay on screen.
+                      Column(
+                          Modifier.weight(1f).fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                          verticalArrangement = Arrangement.spacedBy(8.dp)
+                      ) {
                         SECTIONS.forEachIndexed { i, name ->
                             Focusable(
                                 modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -114,7 +120,7 @@ fun SettingsScreen(initialSection: Int, onBack: () -> Unit, onChanged: () -> Uni
                                 )
                             }
                         }
-                        Spacer(Modifier.weight(1f))
+                      }
                         val context = LocalContext.current
                         val ver = remember {
                             runCatching {
